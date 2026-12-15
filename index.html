@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OT Tracker</title>
+<meta name="theme-color" content="#0f766e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="OT Tracker">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+html,body{margin:0;height:100%;background:#0f766e;overflow:hidden}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#f2f5f7}
+</style>
+</head>
+<body>
+<!-- ใส่ URL ของ Web App (ลงท้ายด้วย /exec) แทนบรรทัดล่างนี้ -->
+<iframe id="app" allow="clipboard-write" src="https://script.google.com/macros/s/AKfycbzTp_vBxmLh4Am7Wz73M0QuzmowbgvXcw0JgZwAxrU6JZoc4BEJGjCW9dS1Bsl3mqkWZw/exec"></iframe>
+<script>
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}
+</script>
+</body>
+</html>
