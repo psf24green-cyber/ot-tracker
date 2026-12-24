@@ -10,17 +10,65 @@
 <meta name="apple-mobile-web-app-title" content="OT Tracker">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-html,body{margin:0;height:100%;background:#0f766e;overflow:hidden}
-iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#f2f5f7}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0f766e;overflow:hidden;font-family:system-ui,-apple-system,'Noto Sans Thai',sans-serif}
+body{display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+iframe{flex:1;width:100%;border:0;background:#eef2f4;min-height:0}
+#cover{position:fixed;inset:0;background:#0f766e;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;z-index:5}
+#cover img{width:96px;height:96px}
+#cover p{margin:0;font-size:16px;line-height:1.6}
+.bar{display:flex;align-items:center;gap:10px;background:#0a4f4a;color:#fff;padding:10px 14px;font-size:14px;line-height:1.5;z-index:6}
+.bar span{flex:1}
+button,.b{font:inherit;font-weight:600;border:0;border-radius:99px;padding:10px 18px;background:#fff;color:#0f766e;cursor:pointer;text-decoration:none;white-space:nowrap}
+.bar button.x{background:none;color:#fff;padding:10px}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
-<!-- ใส่ URL ของ Web App (ลงท้ายด้วย /exec) แทนบรรทัดล่างนี้ -->
-<iframe id="app" allow="clipboard-write" src="https://script.google.com/macros/s/AKfycbzTp_vBxmLh4Am7Wz73M0QuzmowbgvXcw0JgZwAxrU6JZoc4BEJGjCW9dS1Bsl3mqkWZw/exec"></iframe>
+<div class="bar" id="inst" hidden><span id="instT">ติดตั้ง OT Tracker เป็นแอปบนเครื่องนี้</span><button id="instB">ติดตั้ง</button><button class="x" id="instX" aria-label="ปิด">✕</button></div>
+<div class="bar" id="slow" hidden><span>หน้าแอปไม่ขึ้นใช่ไหม ลองเปิดโดยตรง</span><a class="b" id="direct" target="_blank" rel="noopener">เปิด</a><button class="x" id="slowX" aria-label="ปิด">✕</button></div>
+<iframe id="app" title="OT Tracker" allow="clipboard-write"></iframe>
+<div id="cover"><img src="icon-192.png" alt=""><p id="coverT" aria-live="polite">กำลังเปิด…</p><button id="retry" hidden>ลองใหม่</button></div>
 <script>
-if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}
+// URL ของ Web App (ลงท้ายด้วย /exec) — เปลี่ยนที่นี่ที่เดียว
+const APP_URL='https://script.google.com/macros/s/AKfycbzTp_vBxmLh4Am7Wz73M0QuzmowbgvXcw0JgZwAxrU6JZoc4BEJGjCW9dS1Bsl3mqkWZw/exec';
+const $=id=>document.getElementById(id),fr=$('app');
+const LS={get:k=>{try{return localStorage.getItem(k)||'';}catch(e){return '';}},set:(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}}};
+let started=false,ready=false,timer=0,todo=new URLSearchParams(location.search).get('do')||'';
+if(todo)history.replaceState(null,'','./');
+$('direct').href=APP_URL;
+function offline(){ $('cover').hidden=false;$('coverT').textContent='ไม่มีอินเทอร์เน็ต — เชื่อมต่อแล้วลองใหม่';$('retry').hidden=false; }
+async function start(){
+  $('retry').hidden=true;$('coverT').textContent='กำลังเปิด…';$('cover').hidden=false;
+  // เช็กการเชื่อมต่อจริง เพราะ navigator.onLine บอกผิดได้
+  try{await fetch('manifest.json?ping='+Date.now(),{cache:'no-store'});}catch(e){return offline();}
+  started=true;fr.src=APP_URL;
+  clearTimeout(timer);timer=setTimeout(()=>{$('cover').hidden=true;if(!ready)$('slow').hidden=false;},20000);
+}
+fr.addEventListener('load',()=>{if(started)setTimeout(()=>{$('cover').hidden=true;},600);});
+$('retry').onclick=start;$('slowX').onclick=()=>{$('slow').hidden=true;};
+addEventListener('online',()=>{if(!started)start();});
+// คุยกับหน้าแอปด้านใน: รับเฉพาะข้อความจากกรอบของเราเอง
+function mine(w){for(let i=0;w&&i<6;i++){if(w===fr.contentWindow)return true;if(w===w.parent)return false;w=w.parent;}return false;}
+addEventListener('message',e=>{
+  const m=e.data;if(!m||typeof m.ot!=='string'||!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(e.origin)||!mine(e.source))return;
+  if(m.ot==='hello')e.source.postMessage({ot:'init',tk:LS.get('ot_tk')},e.origin);
+  else if(m.ot==='tk'&&typeof m.tk==='string')LS.set('ot_tk',m.tk);
+  else if(m.ot==='ready'){ready=true;clearTimeout(timer);$('cover').hidden=true;$('slow').hidden=true;if(todo){e.source.postMessage({ot:'do',act:todo},e.origin);todo='';}}
+});
+// ปุ่มติดตั้ง
+let ev=null;const alone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;if(!alone&&!LS.get('ot_noinst'))$('inst').hidden=false;});
+if(ios&&!alone&&!LS.get('ot_noinst')){$('instT').textContent='ติดตั้งเป็นแอป: กดปุ่มแชร์ แล้วเลือก "เพิ่มไปยังหน้าจอโฮม"';$('instB').hidden=true;$('inst').hidden=false;}
+$('instB').onclick=()=>{if(!ev)return;ev.prompt();ev.userChoice.finally(()=>{ev=null;$('inst').hidden=true;});};
+$('instX').onclick=()=>{LS.set('ot_noinst','1');$('inst').hidden=true;};
+addEventListener('appinstalled',()=>{$('inst').hidden=true;});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+start();
 </script>
 </body>
 </html>
