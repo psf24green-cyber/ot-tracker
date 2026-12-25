@@ -1,5 +1,5 @@
 // OT Tracker PWA — เก็บเฉพาะหน้าเปิดแอปและไอคอน ไม่เก็บข้อมูล OT ไว้ในเครื่อง
-const C='ot-shell-v2';
+const C='ot-shell-v3';
 const FILES=['./','index.html','manifest.json','icon-192.png','icon-512.png','apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('ot-shell-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()));});
